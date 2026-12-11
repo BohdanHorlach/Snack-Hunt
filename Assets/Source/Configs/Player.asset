@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6976b3af31cbcf7409f32135967dc200, type: 3}
+  m_Name: Player
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Player.Movement.MovementConfig
+  _walk:
+    MaxSpeed: 5
+    Acceleration: 22
+  _sprint:
+    MaxSpeed: 8
+    Acceleration: 18
+  _silentWalk:
+    MaxSpeed: 2.5
+    Acceleration: 30
+  _airControl: 0.25
+  _jumpSpeed: 6
+  _gravityScale: 1
+  _fallGravityMultiplier: 1.4
+  _groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  _maxSlopeAngle: 50
+  _groundProbeDistance: 0.15
+  _groundProbeRadiusScale: 0.9
+  _turnSpeed: 540
+  _freezeTilt: 1
