@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 6408275278083083379}
   - component: {fileID: 5770014925629954363}
   - component: {fileID: 2413632113980022063}
-  - component: {fileID: 8123456789012345678}
+  - component: {fileID: 2794920799160940321}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -158,7 +158,7 @@ MonoBehaviour:
   SyncScale: 0
   SyncParent: 0
   _interpolationTarget: {fileID: 3652147957980729369}
---- !u!114 &8123456789012345678
+--- !u!114 &2794920799160940321
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -172,6 +172,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Player.Animating.PlayerAnimatorDriver
   _animator: {fileID: 4665440137498336329}
   _movement: {fileID: 5770014925629954363}
+  _stepper: {fileID: 705167353633893589}
 --- !u!1001 &5900967653559658123
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -240,6 +241,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6494165892052820318, guid: c095356e4f4c6e74792c117a0848cf3d, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4665440137498336329}
+    - targetCorrespondingSourceObject: {fileID: 6494165892052820318, guid: c095356e4f4c6e74792c117a0848cf3d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 705167353633893589}
   m_SourcePrefab: {fileID: 100100000, guid: c095356e4f4c6e74792c117a0848cf3d, type: 3}
 --- !u!1 &863454900791166933 stripped
 GameObject:
@@ -268,6 +272,21 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &705167353633893589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863454900791166933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d4566022c2ce8d468e52f6cb93b50ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Player.Animating.SteppedAnimator
+  _animator: {fileID: 4665440137498336329}
+  _targetFps: 10
+  _lead: 0.5
 --- !u!4 &3652147957980729369 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -2068423370908469614, guid: c095356e4f4c6e74792c117a0848cf3d, type: 3}

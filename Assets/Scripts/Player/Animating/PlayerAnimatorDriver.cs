@@ -11,12 +11,14 @@ namespace Assets.Scripts.Player.Animating
     public class PlayerAnimatorDriver : MonoBehaviour
     {
         private static readonly int InputId = Animator.StringToHash("Input");
+        private static readonly int IsSprintingId = Animator.StringToHash("IsSprinting");
         private static readonly int IsCrouchingId = Animator.StringToHash("IsCrouching");
         private static readonly int IsGroundedId = Animator.StringToHash("IsGrounded");
         private static readonly int JumpId = Animator.StringToHash("Jump");
 
         [SerializeField] private Animator _animator;
         [SerializeField] private PlayerMovementNetwork _movement;
+        [SerializeField] private SteppedAnimator _stepper;
 
         private byte _lastJumpCounter;
         private bool _synced;
@@ -29,6 +31,7 @@ namespace Assets.Scripts.Player.Animating
         }
 
 
+        private bool IsSprinting => _movement.Mode == MoveMode.Sprint;
         private bool IsCrouching => _movement.Mode == MoveMode.SilentWalk;
 
 
@@ -47,6 +50,7 @@ namespace Assets.Scripts.Player.Animating
         private void UpdateMovement()
         {
             _animator.SetFloat(InputId, _movement.MoveStrength);
+            _animator.SetBool(IsSprintingId, IsSprinting);
             _animator.SetBool(IsCrouchingId, IsCrouching);
         }
 
@@ -76,7 +80,10 @@ namespace Assets.Scripts.Player.Animating
 
             // з присідання переходу на стрибок немає: тригер лишився б у черзі й спрацював пізніше
             if (!IsCrouching)
+            {
                 _animator.SetTrigger(JumpId);
+                _stepper.ForceStep();
+            }
         }
     }
 }

@@ -27,14 +27,17 @@ namespace Assets.Scripts.Network
         public PlayerInputFrame ToFrame(NetworkButtons previous)
         {
             NetworkButtons pressed = Buttons.GetPressed(previous);
+            bool silentWalkHeld = Buttons.IsSet(PlayerButton.SilentWalk);
 
             return new PlayerInputFrame
             {
                 // хост не довіряє клієнту: швидше за максимальну довжину 1 не пустимо
                 MoveWorld = Vector2.ClampMagnitude(MoveWorld, 1f),
                 SprintHeld = Buttons.IsSet(PlayerButton.Sprint),
-                SilentWalkHeld = Buttons.IsSet(PlayerButton.SilentWalk),
-                JumpPressed = pressed.IsSet(PlayerButton.Jump),
+                SilentWalkHeld = silentWalkHeld,
+                // під час тихої ходьби стрибок глушимо тут, на вході в симуляцію:
+                // правило діє одразу для всіх станів руху, і його не обійти з клієнта
+                JumpPressed = pressed.IsSet(PlayerButton.Jump) && !silentWalkHeld,
                 InteractPressed = pressed.IsSet(PlayerButton.Interact),
                 ThrowPressed = pressed.IsSet(PlayerButton.Throw)
             };

@@ -35,8 +35,8 @@ ModelImporter:
       name: Idle-Jump
       takeName: mixamo.com
       internalID: -203655887218126122
-      firstFrame: 25
-      lastFrame: 78
+      firstFrame: 28
+      lastFrame: 60
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
