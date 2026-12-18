@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Carrying Avatar
+  m_Mask: 00000000000000000000000000000000000000000100000001000000010000000100000001000000010000000100000001000000u
+  m_Elements:
+  - m_Path: 
+    m_Weight: 1
+  - m_Path: Armature-raw.001
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Spine.001
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Neck.003
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Neck.003/Bone.004
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Neck.003/Bone.004/Bone.004_end
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-left
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-left/Forearm-left
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-left/Forearm-left/Arm-left
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-left/Forearm-left/Arm-left/Hand-left
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-left/Forearm-left/Arm-left/Hand-left/Fingers-left
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-left/Forearm-left/Arm-left/Hand-left/Fingers-left/Fingers-left_end
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-right
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-right/Forearm-right
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-right/Forearm-right/Arm-right
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-right/Forearm-right/Arm-right/Hand-right
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-right/Forearm-right/Arm-right/Hand-right/Fingers-right
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Spine.001/Spine.002/Shoulder-right/Forearm-right/Arm-right/Hand-right/Fingers-right/Fingers-right_end
+    m_Weight: 1
+  - m_Path: Armature-raw.001/Root/Tail.001
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tail.001/Tail.002
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tail.001/Tail.002/Tail.003
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tail.001/Tail.002/Tail.003/Tail.004
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tail.001/Tail.002/Tail.003/Tail.004/Tail.004_end
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-left
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-left/Hip-left
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-left/Hip-left/Shin-left
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-left/Hip-left/Shin-left/Heel-left
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-left/Hip-left/Shin-left/Heel-left/Foot-left
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-left/Hip-left/Shin-left/Heel-left/Foot-left/Foot-left_end
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-right
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-right/Hip-right
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-right/Hip-right/Shin-right
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-right/Hip-right/Shin-right/Heel-right
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-right/Hip-right/Shin-right/Heel-right/Foot-right
+    m_Weight: 0
+  - m_Path: Armature-raw.001/Root/Tight-right/Hip-right/Shin-right/Heel-right/Foot-right/Foot-right_end
+    m_Weight: 0
+  - m_Path: Racoon-raw.001
+    m_Weight: 0

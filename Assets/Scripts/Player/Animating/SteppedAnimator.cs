@@ -17,13 +17,17 @@ namespace Assets.Scripts.Player.Animating
 
         private float _accumulator;
 
+        /// Спрацьовує після кожного кроку анімації (теж після ForceStep).
+        /// Потрібна, щоб власний IK рук оновлювався разом з кроком, а не щокадру.
+        public event Action Stepped;
+
         private float Step => 1f / _targetFps;
 
         private void Awake()
         {
             if(_animator == null)
                 _animator = GetComponent<Animator>();
-            
+
             _animator.enabled = false;
         }
 
@@ -41,6 +45,7 @@ namespace Assets.Scripts.Player.Animating
             {
                 _animator.Update(Step);
                 _accumulator -= Step;
+                Stepped?.Invoke();
             }
         }
 
@@ -51,7 +56,8 @@ namespace Assets.Scripts.Player.Animating
         {
             _animator.Update(_accumulator + Step * _lead);
             _accumulator = 0f;
+            Stepped?.Invoke();
         }
-    
+
     }
 }
