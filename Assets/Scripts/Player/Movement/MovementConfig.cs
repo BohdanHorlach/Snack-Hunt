@@ -19,7 +19,7 @@ namespace Assets.Scripts.Player.Movement
     [CreateAssetMenu(fileName = "MovementConfig", menuName = "Snack Hunt/Movement Config")]
     public class MovementConfig : ScriptableObject
     {
-        [Header("Speed profiles (менше Acceleration = слизькіше, хаотичніше керування)")]
+        [Header("Speed profiles (lower Acceleration = slipperier, more chaotic control)")]
         [SerializeField] private SpeedProfile _walk = new SpeedProfile { MaxSpeed = 5f, Acceleration = 22f };
         [SerializeField] private SpeedProfile _sprint = new SpeedProfile { MaxSpeed = 8f, Acceleration = 18f };
         [SerializeField] private SpeedProfile _silentWalk = new SpeedProfile { MaxSpeed = 2.5f, Acceleration = 30f };

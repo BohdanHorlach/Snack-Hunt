@@ -32,12 +32,13 @@ namespace Assets.Scripts.Player.Movement.States
 
             MovementConfig config = _motor.Config;
             SpeedProfile profile = config.GetProfile(context.Mode);
+            float maxSpeed = profile.MaxSpeed * context.SpeedMultiplier;
 
             Vector3 wish = Vector3.ClampMagnitude(context.Input.MoveVector, 1f);
 
             // у повітрі керуємо тільки горизонтальною швидкістю і слабше
-            _motor.Accelerate(wish * profile.MaxSpeed, profile.Acceleration * config.AirControl, context.DeltaTime, Vector3.up);
-            _motor.FaceDirection(wish, context.DeltaTime);
+            _motor.Accelerate(wish * maxSpeed, profile.Acceleration * config.AirControl, context.DeltaTime, Vector3.up);
+            _motor.FaceDirection(context.ResolveFaceDirection(wish), context.DeltaTime);
 
             float gravityMultiplier = _motor.Velocity.y < 0f ? config.FallGravityMultiplier : 1f;
             _motor.ApplyGravity(gravityMultiplier);

@@ -19,19 +19,19 @@ namespace Assets.Scripts.Player.Carrying
     [DefaultExecutionOrder(200)] // після PlayerCarrier (100), який ставить предмет у руки
     public class HandIK : MonoBehaviour
     {
-        [Tooltip("Лише щоб взяти з нього кістки Root, Mid, Tip і Hint. Вага constraint не змінюється.")]
+        [Tooltip("Only used to read its Root, Mid, Tip and Hint bones. The constraint weight is not changed.")]
         [SerializeField] private TwoBoneIKConstraint _constraint;
 
-        [Tooltip("Необов'язково: сюди ставиться поза хвату, щоб її було видно в сцені.")]
+        [Tooltip("Optional: the grip pose is placed here so it is visible in the scene.")]
         [SerializeField] private Transform _target;
 
-        [Tooltip("Без нього IK рахується щокадру, з ним тільки на кроках анімації (stop-motion).")]
+        [Tooltip("Without it the IK is solved every frame; with it, only on animation steps (stop-motion).")]
         [SerializeField] private SteppedAnimator _stepper;
 
-        [Tooltip("Швидкість росту/спаду ваги IK (одиниць за секунду).")]
+        [Tooltip("Speed at which the IK weight rises and falls (units per second).")]
         [SerializeField, Min(0.1f)] private float _weightSpeed = 6f;
 
-        [Tooltip("Наскільки кисть повторює поворот грипа предмета (0 = лишити поворот з анімації).")]
+        [Tooltip("How closely the hand copies the rotation of the item's grip (0 = keep the rotation from the animation).")]
         [SerializeField, Range(0f, 1f)] private float _rotationWeight = 1f;
 
         private Transform _root;
@@ -59,7 +59,7 @@ namespace Assets.Scripts.Player.Carrying
 
             if (_root == null || _mid == null || _tip == null)
             {
-                Debug.LogError("[HandIK] У constraint не задані Root, Mid або Tip", this);
+                Debug.LogError("[HandIK] Root, Mid or Tip is not assigned on the constraint", this);
                 enabled = false;
             }
         }

@@ -7,8 +7,9 @@ using UnityEngine;
 namespace Assets.Scripts.Player.Movement
 {
     /// <summary>
-    /// Єдиний мережевий шар руху: бере введення з Fusion, перетворює на PlayerInputFrame
-    /// і віддає медіатору. Рух симулює StateAuthority (хост) і передбачає InputAuthority (власний клієнт);
+    /// Єдиний мережевий шар руху: бере введення з Fusion, перетворює на PlayerInputFrame,
+    /// пропускає через правила (IMovementModifier) і віддає медіатору.
+    /// Рух симулює StateAuthority (хост) і передбачає InputAuthority (власний клієнт);
     /// фізику, її відкат і пересимуляцію веде NetworkRigidbody + RunnerSimulatePhysics.
     /// </summary>
     [RequireComponent(typeof(PlayerMotor))]
@@ -17,6 +18,7 @@ namespace Assets.Scripts.Player.Movement
         [SerializeField] private PlayerMotor _motor;
 
         private PlayerMovementMediator _mediator;
+        private IMovementModifier[] _modifiers;
 
         [Networked] private NetworkButtons ButtonsPrevious { get; set; }
         [Networked] public MovementStateId State { get; private set; }
@@ -33,6 +35,11 @@ namespace Assets.Scripts.Player.Movement
                 _motor = GetComponent<PlayerMotor>();
 
             _mediator = new PlayerMovementMediator(_motor);
+
+            // Правила руху (перенесення вдвох, вага предмета, пізніше оглушення тощо).
+            // Саме InChildren: PlayerCarrier зазвичай висить не на корені, а на об'єкті моделі,
+            // і GetComponents повернув би порожній масив - тоді жодне правило не застосовувалось би
+            _modifiers = GetComponentsInChildren<IMovementModifier>(true);
         }
 
 
@@ -53,7 +60,14 @@ namespace Assets.Scripts.Player.Movement
             PlayerInputFrame frame = input.ToFrame(ButtonsPrevious);
             ButtonsPrevious = input.Buttons;
 
-            _mediator.Tick(frame, Runner.DeltaTime);
+            MovementOverrides overrides = MovementOverrides.Default;
+
+            for (int i = 0; i < _modifiers.Length; i++)
+                _modifiers[i].Modify(ref frame, ref overrides);
+
+            overrides.SpeedMultiplier = Mathf.Max(overrides.SpeedMultiplier, 0f);
+
+            _mediator.Tick(frame, overrides, Runner.DeltaTime);
 
             MoveStrength = Mathf.Clamp01(frame.MoveWorld.magnitude);
 

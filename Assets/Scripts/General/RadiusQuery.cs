@@ -9,16 +9,14 @@ namespace Assets.Scripts.General
     /// Лише дані, без логіки пошуку (її робить RadiusSearcher). Показується в інспекторі однією групою.
     /// </summary>
     [Serializable]
-    public class RadiusQuery
+    public struct RadiusQuery
     {
-        [Tooltip("Центр пошуку (зазвичай порожній об'єкт перед персонажем).")]
-        [SerializeField] private Transform _origin;
+        [Tooltip("Search origin (usually an empty object in front of the character).")]
+        [SerializeField] public Transform _origin;
 
-        [SerializeField, Min(0.1f)] private float _radius = 1.2f;
-        [SerializeField] private LayerMask _mask = ~0;
+        [SerializeField, Min(0.1f)] public float Radius;
+        [SerializeField] public LayerMask Mask;
 
         public Vector3 Origin => _origin.position;
-        public float Radius => _radius;
-        public LayerMask Mask => _mask;
     }
 }

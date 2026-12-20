@@ -30,6 +30,7 @@ namespace Assets.Scripts.Player.Movement.States
 
             MovementConfig config = _motor.Config;
             SpeedProfile profile = config.GetProfile(context.Mode);
+            float maxSpeed = profile.MaxSpeed * context.SpeedMultiplier;
 
             Vector3 wish = Vector3.ClampMagnitude(context.Input.MoveVector, 1f);
 
@@ -39,8 +40,8 @@ namespace Assets.Scripts.Player.Movement.States
                 ? alongGround.normalized * wish.magnitude
                 : Vector3.zero;
 
-            _motor.Accelerate(alongGround * profile.MaxSpeed, profile.Acceleration, context.DeltaTime, context.Ground.Normal);
-            _motor.FaceDirection(wish, context.DeltaTime);
+            _motor.Accelerate(alongGround * maxSpeed, profile.Acceleration, context.DeltaTime, context.Ground.Normal);
+            _motor.FaceDirection(context.ResolveFaceDirection(wish), context.DeltaTime);
 
             if (context.Input.JumpPressed)
             {

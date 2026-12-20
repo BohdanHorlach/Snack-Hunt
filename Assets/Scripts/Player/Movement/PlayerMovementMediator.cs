@@ -45,13 +45,14 @@ namespace Assets.Scripts.Player.Movement
         }
 
 
-        public void Tick(in PlayerInputFrame input, float deltaTime)
+        public void Tick(in PlayerInputFrame input, in MovementOverrides overrides, float deltaTime)
         {
             int jumpsBefore = _motor.JumpCount;
             GroundInfo ground = _motor.ProbeGround();
             Mode = ResolveMode(input);
 
-            var context = new MovementContext(input, ground, Mode, deltaTime);
+            var context = new MovementContext(
+                input, ground, Mode, overrides.SpeedMultiplier, overrides.FaceDirection, deltaTime);
             MovementStateId next = _current.Tick(context);
             Jumped = _motor.JumpCount != jumpsBefore;
 
