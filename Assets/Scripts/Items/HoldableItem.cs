@@ -1,5 +1,6 @@
 using Assets.Scripts.General.Attributes;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 
@@ -38,6 +39,20 @@ namespace Assets.Scripts.Items
         [Tooltip("Speed multiplier while the item is only latched (fewer holders than required). " +
                  "0 = the player is pinned in place until a partner arrives.")]
         [SerializeField, Range(0f, 1f)] private float _latchedSpeedMultiplier = 0f;
+
+        [Header("Dragging (one end on the ground)")]
+        [Tooltip("Whether a single holder may drag this heavy item by one end while the other end " +
+                 "slides along the ground. Off = the holder stays pinned in place (Latched Speed Multiplier).")]
+        [SerializeField] private bool _allowDrag = true;
+
+        [Tooltip("Speed multiplier while dragging.")]
+        [SerializeField, Range(0f, 1f), ShowIf(nameof(_allowDrag))]
+        private float _dragSpeedMultiplier = 0.35f;
+
+        [Tooltip("How fast the end on the ground may slide, m/s. Smooths the moment of grabbing; " +
+                 "keep it above the dragging speed, otherwise the item lags behind the hands.")]
+        [SerializeField, Min(0.1f), ShowIf(nameof(_allowDrag))]
+        private float _dragSlideSpeed = 6f;
 
         [SerializeField] private bool _allowJumpWhileCarried = true;
 
@@ -83,11 +98,17 @@ namespace Assets.Scripts.Items
         private bool _collidersHeld;
         private bool _collidersApplied;
 
+        // Колайдери тіл, з якими предмет зараз не стикається: його ж носії.
+        // Тримаємо список, бо Unity скидає IgnoreCollision, коли колайдер вимикають і вмикають знову
+        private readonly List<Collider> _ignoredBodies = new List<Collider>();
+
         public IHoldState HoldState { get; private set; }
 
         public int SlotCount => _slots.Length;
         public int RequiredHolders => Mathf.Clamp(_requiredHolders, 1, _slots.Length);
         public bool AllowJumpWhileCarried => _allowJumpWhileCarried;
+        public bool AllowDrag => _allowDrag;
+        public float DragSlideSpeed => _dragSlideSpeed;
         public float TetherDistance => _tetherDistance;
         public float BreakDistance => _breakDistance;
         public float SpanTolerance => _spanTolerance;
@@ -107,8 +128,12 @@ namespace Assets.Scripts.Items
         {
             get
             {
-                if (HoldState == null || !HoldState.IsLifted)
+                if (HoldState == null)
                     return _latchedSpeedMultiplier;
+
+                // піднятий лише за один край: або тягнемо, або стоїмо прикуті
+                if (!HoldState.IsLifted)
+                    return _allowDrag ? _dragSpeedMultiplier : _latchedSpeedMultiplier;
 
                 return HoldState.IsSoloLift ? _soloCarriedSpeedMultiplier : _carriedSpeedMultiplier;
             }
@@ -342,6 +367,47 @@ namespace Assets.Scripts.Items
 
             foreach (Collider col in _colliders)
                 col.enabled = !lifted;
+
+            // увімкнення колайдера скидає IgnoreCollision: повертаємо ігнор тим, хто ще тримає
+            if (!lifted)
+                foreach (Collider body in _ignoredBodies)
+                    SetIgnored(body, true);
+        }
+
+
+        /// <summary>
+        /// З ким предмет не має стикатися: колайдери тіл його носіїв. Замінює весь набір:
+        /// тим, кого в ньому більше немає, зіткнення повертаються.
+        ///
+        /// Інакше частково піднятий предмет, кінематичний і з увімкненими колайдерами,
+        /// заходить у капсулу того, хто його тримає, і безкінечно його виштовхує:
+        /// гравець відсувається, рука теж, предмет іде слідом і знову в капсулі.
+        /// </summary>
+        public void SetIgnoredBodies(List<Collider> bodies)
+        {
+            foreach (Collider old in _ignoredBodies)
+                if (!bodies.Contains(old))
+                    SetIgnored(old, false);
+
+            foreach (Collider body in bodies)
+                if (!_ignoredBodies.Contains(body))
+                    SetIgnored(body, true);
+
+            _ignoredBodies.Clear();
+            _ignoredBodies.AddRange(bodies);
+        }
+
+
+        private void SetIgnored(Collider body, bool ignore)
+        {
+            // IgnoreCollision вимагає, щоб обидва колайдери були активні, інакше сиплеться помилками.
+            // Вимкнений колайдер ні з чим і так не стикається, а при увімкненні ApplyColliders повторить
+            if (body == null || !body.enabled || !body.gameObject.activeInHierarchy)
+                return;
+
+            foreach (Collider own in _colliders)
+                if (own.enabled && own.gameObject.activeInHierarchy)
+                    Physics.IgnoreCollision(own, body, ignore);
         }
     }
 }

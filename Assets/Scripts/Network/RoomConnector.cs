@@ -1,8 +1,9 @@
-using Fusion;
 using Assets.Scripts.General.Utils;
+using Fusion;
 using System;
 using System.Threading.Tasks;
 using UnityEngine;
+using VContainer;
 
 
 namespace Assets.Scripts.Network
@@ -12,7 +13,7 @@ namespace Assets.Scripts.Network
         [SerializeField] private int _lobbySceneIndex = 1;
 
         private const int MAX_RECREATE_RETRIES = 5;
-
+        private NetworkBootstrap _bootstrap;
         private bool _isConnecting;
 
         public event Action<string> OnError;
@@ -20,21 +21,22 @@ namespace Assets.Scripts.Network
         public event Action OnConnected;
 
 
-        private void Start()
+        [Inject]
+        public void Construct(NetworkBootstrap bootstrap)
         {
-            string message = NetworkBootstrap.Instance != null
-                ? NetworkBootstrap.Instance.ConsumeDisconnectMessage()
-                : null;
+            _bootstrap = bootstrap;
+            string message = _bootstrap.ConsumeDisconnectMessage();
 
             if (!string.IsNullOrEmpty(message))
                 OnError?.Invoke(message);
         }
 
 
+
         private Task<StartGameResult> Connect(string roomCode, GameMode mode)
         {
             SceneRef scene = SceneRef.FromIndex(_lobbySceneIndex);
-            return NetworkBootstrap.Instance.StartGame(roomCode, scene, mode);
+            return _bootstrap.StartGame(roomCode, scene, mode);
         }
 
 
@@ -128,8 +130,7 @@ namespace Assets.Scripts.Network
 
         public void LeaveRoom()
         {
-            if (NetworkBootstrap.Instance != null)
-                _ = NetworkBootstrap.Instance.LeaveSession();
+            _ = _bootstrap.LeaveSession();
         }
     }
 }

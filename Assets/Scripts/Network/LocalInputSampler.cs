@@ -26,7 +26,6 @@ namespace Assets.Scripts.Network
             data.Buttons.Set(PlayerButton.SilentWalk, InputReader.SilentWalkHeld);
             data.Buttons.Set(PlayerButton.Jump, InputReader.ConsumeJump());
             data.Buttons.Set(PlayerButton.Interact, InputReader.ConsumeInteract());
-            data.Buttons.Set(PlayerButton.Throw, InputReader.ConsumeThrow());
 
             return data;
         }

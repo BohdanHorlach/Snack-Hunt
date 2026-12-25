@@ -1,5 +1,6 @@
 using Assets.Scripts.Player.Carrying;
 using Fusion;
+using System.Collections.Generic;
 using Fusion.Addons.Physics;
 using UnityEngine;
 
@@ -37,6 +38,10 @@ namespace Assets.Scripts.Items
         [Networked] private Vector3 PinPosition { get; set; }
 
         private readonly CarryAnchor[] _anchors = new CarryAnchor[HoldableItem.MAX_SLOTS];
+
+        // Для кого востаннє виставлено ігнор зіткнень: перерахунок лише коли змінились тримачі
+        private readonly NetworkId[] _ignoredFor = new NetworkId[HoldableItem.MAX_SLOTS];
+        private readonly List<Collider> _bodyBuffer = new List<Collider>();
 
         // Кеш "Id мережевого об'єкта носія -> його PlayerCarrier": пошук по дереву робимо
         // раз на тримача, а не щокадру. Тримачів максимум MAX_SLOTS, тож кільцевого буфера вистачає.
@@ -161,6 +166,9 @@ namespace Assets.Scripts.Items
             }
 
             _item.SetCarriedPhysics(HolderCount > 0);
+
+            // одразу, а не в LateUpdate: фізика цього ж тіку інакше встигла б штовхнути носія
+            SyncIgnoredBodies();
             return true;
         }
 
@@ -241,8 +249,61 @@ namespace Assets.Scripts.Items
                     _item.SetCarriedPhysics(HolderCount > 0);
             }
 
+            DragPin();
             SimulateCarriedPose();
             BreakIfStretched();
+        }
+
+
+        /// <summary>
+        /// Волочіння: дальній кінець на землі їде за руками, як причіп.
+        ///
+        /// Предмет жорсткий, тож між pivot-ами двох слотів завжди та сама відстань L.
+        /// Щотіку ставимо дальній кінець рівно на L від рук, по лінії, на якій він уже лежав.
+        /// Поворот предмета з цього виходить сам: SolvePinned дивиться з кінця на руки,
+        /// а кінець тягнеться лише туди, де руки ЗАРАЗ, тому на поворотах предмет
+        /// повертає з запізненням і зрізає кут, а не крутиться разом із гравцем.
+        ///
+        /// Рахується тільки на хості, і хост не пересимульовує, тож анімована точка тримання
+        /// тут безпечна. Клієнти отримують готову PinPosition через мережу.
+        /// </summary>
+        private void DragPin()
+        {
+            if (!_item.AllowDrag || !IsPartiallyLifted)
+                return;
+
+            int heldSlot = FirstOccupiedSlot();
+            int freeSlot = FirstFreeSlot();
+
+            if (heldSlot < 0 || freeSlot < 0 || !TryBuildAnchors(out _))
+                return;
+
+            float length = _item.GetSlotSpan(heldSlot, freeSlot);
+            Vector3 hand = _anchors[0].HoldPosition;
+            Vector3 pin = PinPosition;
+
+            Vector3 flat = hand - pin;
+            flat.y = 0f;
+            float flatDistance = flat.magnitude;
+
+            // рука точно над кінцем: напрямку немає, лишаємо як є
+            if (flatDistance < 1e-4f)
+                return;
+
+            // скільки предмет займає по горизонталі, коли рука на висоті h над кінцем (Піфагор).
+            // Рука вище за довжину предмета: кінці один над одним
+            float height = hand.y - pin.y;
+            float reach = Mathf.Sqrt(Mathf.Max(0f, length * length - height * height));
+
+            // кінець завжди рівно на довжині від рук - і коли тягнуть, і коли штовхають.
+            // Інакше при зближенні ближній кінець проскакував би повз руки
+            Vector3 target = hand - flat / flatDistance * reach;
+
+            // висота з моменту хвату: кінець ковзає підлогою, а не здіймається до рук
+            target.y = pin.y;
+
+            // обмеження швидкості згладжує момент хвату, коли кінцю треба доїхати на своє місце
+            PinPosition = Vector3.MoveTowards(pin, target, _item.DragSlideSpeed * Runner.DeltaTime);
         }
 
 
@@ -346,6 +407,16 @@ namespace Assets.Scripts.Items
         }
 
 
+        private int FirstOccupiedSlot()
+        {
+            for (int i = 0; i < _item.SlotCount; i++)
+                if (Holders[i].IsValid)
+                    return i;
+
+            return -1;
+        }
+
+
         private int FirstFreeSlot()
         {
             for (int i = 0; i < _item.SlotCount; i++)
@@ -370,8 +441,56 @@ namespace Assets.Scripts.Items
             // його не бачить і другий гравець не може вчепитися за свій кінець
             _item.ApplyColliders(IsLifted);
 
+            // після ApplyColliders: якщо колайдери щойно ввімкнулись, ігнор уже повернуто,
+            // і тут лише прибираються ті, хто відпустив
+            SyncIgnoredBodies();
+
             if (TrySolveCurrentPose(out Vector3 position, out Quaternion rotation))
                 _item.ApplyPose(position, rotation);
+        }
+
+
+        /// <summary>
+        /// Предмет не стикається з тілами власних носіїв. Виконується на всіх машинах:
+        /// фізика в кожного своя, а носія штовхало б і в симуляції хоста, і в передбаченні клієнта.
+        /// Дешево, бо перераховується лише коли змінився склад тримачів.
+        /// </summary>
+        private void SyncIgnoredBodies()
+        {
+            bool changed = false;
+
+            for (int i = 0; i < _item.SlotCount; i++)
+            {
+                if (_ignoredFor[i].Equals(Holders[i]))
+                    continue;
+
+                changed = true;
+                break;
+            }
+
+            if (!changed)
+                return;
+
+            _bodyBuffer.Clear();
+
+            for (int i = 0; i < _item.SlotCount; i++)
+            {
+                NetworkId id = Holders[i];
+
+                if (!id.IsValid)
+                    continue;
+
+                // носій ще не з'явився на цьому клієнті: нічого не запам'ятовуємо, спробуємо наступного кадру
+                if (!TryFindCarrier(id, out PlayerCarrier carrier))
+                    return;
+
+                _bodyBuffer.AddRange(carrier.BodyColliders);
+            }
+
+            for (int i = 0; i < _item.SlotCount; i++)
+                _ignoredFor[i] = Holders[i];
+
+            _item.SetIgnoredBodies(_bodyBuffer);
         }
 
 
@@ -415,6 +534,24 @@ namespace Assets.Scripts.Items
 
 
         // ---------- Узгодження руху ----------
+
+        /// <summary>
+        /// Де лежить дальній кінець, поки предмет піднятий лише за один край.
+        /// За ним тримач повертається обличчям до предмета.
+        /// PinPosition мережева, тож читати її з передбачення руху на клієнті безпечно,
+        /// на відміну від анімованих точок тримання.
+        /// </summary>
+        public bool TryGetPinPosition(out Vector3 pin)
+        {
+            pin = default;
+
+            if (!IsPartiallyLifted)
+                return false;
+
+            pin = PinPosition;
+            return true;
+        }
+
 
         public int CollectHolderIntents(Vector2[] buffer, int excludeSlot)
         {

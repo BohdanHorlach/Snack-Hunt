@@ -1,6 +1,7 @@
 using Assets.Scripts.Network;
 using TMPro;
 using UnityEngine;
+using VContainer;
 
 
 namespace Assets.Scripts.UI.Network
@@ -10,26 +11,26 @@ namespace Assets.Scripts.UI.Network
         [SerializeField] private GameObject _panel;
         [SerializeField] private TMP_Text _label;
 
+        private NetworkBootstrap _bootstrap;
 
-        private void Awake()
+        
+        [Inject]
+        public void Construct(NetworkBootstrap bootstrap)
         {
-            DontDestroyOnLoad(gameObject);
+            _bootstrap = bootstrap;
         }
 
 
         private void OnEnable()
         {
-            if (NetworkBootstrap.Instance != null)
-                NetworkBootstrap.Instance.OnReconnectStatus += OnStatus;
-
+            _bootstrap.OnReconnectStatus += OnStatus;
             _panel.SetActive(false);
         }
 
 
         private void OnDisable()
         {
-            if (NetworkBootstrap.Instance != null)
-                NetworkBootstrap.Instance.OnReconnectStatus -= OnStatus;
+            _bootstrap.OnReconnectStatus -= OnStatus;
         }
 
 

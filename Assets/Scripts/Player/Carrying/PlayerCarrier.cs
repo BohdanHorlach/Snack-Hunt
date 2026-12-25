@@ -78,6 +78,17 @@ namespace Assets.Scripts.Player.Carrying
         public bool CanLiftHeavyItems => _canLiftHeavyItems;
 
 
+        private Collider[] _bodyColliders;
+
+        /// <summary>
+        /// Колайдери всього тіла гравця, з якими не має стикатися предмет у його руках.
+        /// Збираються з усього мережевого об'єкта, а не з цього компонента: PlayerCarrier
+        /// висить на дочірньому об'єкті, а капсула - на корені.
+        /// </summary>
+        public Collider[] BodyColliders =>
+            _bodyColliders ??= System.Array.FindAll(Object.GetComponentsInChildren<Collider>(true), c => !c.isTrigger);
+
+
         /// <summary>
         /// До якої точки персонажа кріпиться предмет. Руки в обох випадках ідуть до тих самих
         /// грипів слота, відрізняється лише точка кріплення: спереду в руках або на спині.
@@ -203,6 +214,12 @@ namespace Assets.Scripts.Player.Carrying
             // Удвох його замінює утримання відстані - воно жорсткіше й ловить ще й зближення
             if (_heldSync.HolderCount <= 1)
             {
+                // Підняли лише за один край: дивимось на предмет, а не в бік руху.
+                // Руки завжди спереду, тож гравець, що відвернувся б від предмета і пішов,
+                // протягнув би його крізь власне тіло. Так він тягне задки, обличчям до вантажу
+                if (_heldSync.TryGetPinPosition(out Vector3 pin))
+                    overrides.FaceDirection = ResolveFaceDirection(pin);
+
                 input.MoveWorld = ApplyTether(input.MoveWorld);
                 return;
             }
@@ -231,6 +248,9 @@ namespace Assets.Scripts.Player.Carrying
 
 
         /// <summary>
+        /// Куди дивитися, поки щось несеш, замість напрямку руху. Удвох - на напарника,
+        /// поодинці за один край - на дальній кінець предмета.
+        ///
         /// Поки предмет несуть удвох, персонаж дивиться на напарника, а не в бік руху:
         /// інакше носії можуть стати спиною до спини, грипи опиняються позаду плеча,
         /// і HandIK вивертає лікті, намагаючись до них дотягнутись.
@@ -239,9 +259,9 @@ namespace Assets.Scripts.Player.Carrying
         /// HoldPoint - дитина моделі й рухається разом з анімацією, яку Fusion
         /// на пересимуляції не відкочує, тож у симуляції від неї був би недетермінізм.
         /// </summary>
-        private Vector3 ResolveFaceDirection(Vector3 partnerCenter)
+        private Vector3 ResolveFaceDirection(Vector3 target)
         {
-            Vector3 direction = partnerCenter - Object.transform.position;
+            Vector3 direction = target - Object.transform.position;
             direction.y = 0f;
 
             return direction.sqrMagnitude < FACE_MIN_SQR_DISTANCE ? Vector3.zero : direction;

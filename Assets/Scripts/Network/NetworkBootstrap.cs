@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using VContainer;
+using VContainer.Unity;
 using Debug = UnityEngine.Debug;
 
 
@@ -22,6 +24,7 @@ namespace Assets.Scripts.Network
 
         private const int MAX_PLAYERS_COUNT = 4;
 
+        private IObjectResolver _resolver;
         private NetworkRunner _runner;
         private bool _sessionActive;
         private CancellationTokenSource _reconnectCts;
@@ -36,6 +39,13 @@ namespace Assets.Scripts.Network
 
         public bool IsReconnecting { get; private set; }
         public event Action<string> OnReconnectStatus;
+
+
+        [Inject]
+        public void Construct(IObjectResolver resolver)
+        {
+            _resolver = resolver;
+        }
 
 
         private void Awake()
@@ -102,7 +112,7 @@ namespace Assets.Scripts.Network
         {
             await CleanupRunner();
 
-            NetworkRunner runner = Instantiate(_runnerPrefab, transform);
+            NetworkRunner runner = _resolver.Instantiate(_runnerPrefab, transform);
             _runner = runner;
             runner.ProvideInput = true;
 

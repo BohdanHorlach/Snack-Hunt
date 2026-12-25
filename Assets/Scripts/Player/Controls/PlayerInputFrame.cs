@@ -17,7 +17,6 @@ namespace Assets.Scripts.Player.Controls
 
         public bool JumpPressed;
         public bool InteractPressed;
-        public bool ThrowPressed;
 
         public Vector3 MoveVector => new Vector3(MoveWorld.x, 0f, MoveWorld.y);
     }

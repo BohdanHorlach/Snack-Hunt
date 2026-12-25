@@ -38,6 +38,9 @@ namespace Assets.Scripts.Player.Movement
         public Vector3 Velocity => _body.linearVelocity;
         public int JumpCount { get; private set; }
 
+        // Капсула, якою міряється земля: при присіданні її міняє PlayerCrouchColliders
+        public CapsuleCollider Capsule => _capsule;
+
 
         private void Reset()
         {
@@ -59,6 +62,17 @@ namespace Assets.Scripts.Player.Movement
 
             if (_config != null && _config.FreezeTilt)
                 _body.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+        }
+
+
+        /// <summary>
+        /// Міняє активну капсулу (присідання). Усе, що залежить від габаритів
+        /// (зондування землі), далі рахується по ній.
+        /// </summary>
+        public void SetCapsule(CapsuleCollider capsule)
+        {
+            if (capsule != null)
+                _capsule = capsule;
         }
 
 

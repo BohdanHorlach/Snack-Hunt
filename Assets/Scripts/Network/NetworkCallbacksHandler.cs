@@ -6,6 +6,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using VContainer;
 
 
 namespace Assets.Scripts.Network
@@ -17,6 +18,16 @@ namespace Assets.Scripts.Network
         private readonly Dictionary<PlayerRef, string> _tokenByPlayer = new Dictionary<PlayerRef, string>();
         private readonly Dictionary<string, NetworkObject> _objectByToken = new Dictionary<string, NetworkObject>();
         private readonly Dictionary<string, Coroutine> _graceByToken = new Dictionary<string, Coroutine>();
+
+        private NetworkBootstrap _bootstrap;
+        private PlayerSpawner _spawner;
+
+        [Inject]
+        public void Construct(NetworkBootstrap networkBootstrap, PlayerSpawner spawner)
+        {
+            _bootstrap = networkBootstrap;
+            _spawner = spawner;
+        }
 
 
         public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
@@ -31,6 +42,7 @@ namespace Assets.Scripts.Network
             {
                 CancelGrace(token);
                 existing.AssignInputAuthority(player);
+                runner.SetPlayerObject(player, existing);
                 _tokenByPlayer[player] = token;
 
                 Debug.Log($"<color=cyan>[NetworkCallbacksHandler]</color> Player {player} reconnected");
@@ -38,7 +50,7 @@ namespace Assets.Scripts.Network
             }
 
             Debug.Log($"<color=cyan>[NetworkCallbacksHandler]</color> Player {player} joined — spawning");
-            NetworkObject spawned = PlayerSpawner.Instance.Spawn(runner, player);
+            NetworkObject spawned = _spawner.Spawn(runner, player);
 
             if (token != null && spawned != null)
             {
@@ -67,7 +79,7 @@ namespace Assets.Scripts.Network
             }
 
             _tokenByPlayer.Remove(player);
-            PlayerSpawner.Instance.Despawn(runner, player);
+            _spawner.Despawn(runner, player);
         }
 
 
@@ -107,8 +119,7 @@ namespace Assets.Scripts.Network
         {
             Debug.Log($"<color=cyan>[NetworkCallbacksHandler]</color> OnShutdown: {shutdownReason}");
 
-            if (NetworkBootstrap.Instance != null)
-                NetworkBootstrap.Instance.HandleRunnerShutdown(runner, shutdownReason);
+            _bootstrap.HandleRunnerShutdown(runner, shutdownReason);
         }
 
 

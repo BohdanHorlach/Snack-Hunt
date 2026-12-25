@@ -5,9 +5,12 @@ using UnityEngine.InputSystem;
 namespace Assets.Scripts.Player.Controls
 {
     /// <summary>
-    /// Читає мапу "Player" з InputSystem_Actions через компонент PlayerInput.
-    /// Статичний доступ у стилі Bullet-Party. Натискання (Jump/Interact/Throw) накопичуються в Update
-    /// і віддаються один раз через Consume*, бо мережевий тік (OnInput) не збігається з кадрами.
+    /// Адаптер над компонентом PlayerInput: підписується на onActionTriggered
+    /// (Notification Behavior = Invoke C Sharp Events) і роздає значення далі статично,
+    /// у стилі Bullet-Party. PlayerInput лишається єдиним власником ассета.
+    ///
+    /// Натискання (Jump/Interact) накопичуються до першого Consume*,
+    /// бо мережевий тік (OnInput) не збігається з кадрами.
     /// </summary>
     public class InputReader : MonoBehaviour
     {
@@ -19,20 +22,22 @@ namespace Assets.Scripts.Player.Controls
         private InputAction _sprint;
         private InputAction _silentWalk;
         private InputAction _interact;
-        private InputAction _throw;
+
+        private Vector2 _moveValue;
+        private bool _sprintHeld;
+        private bool _silentWalkHeld;
 
         private bool _jumpPending;
         private bool _interactPending;
-        private bool _throwPending;
 
         private static InputReader _instance;
         private static bool _isInputLocked;
 
         private static bool IsActive => _instance != null && !_isInputLocked;
 
-        public static Vector2 Move => IsActive ? _instance._move.ReadValue<Vector2>() : Vector2.zero;
-        public static bool SprintHeld => IsActive && _instance._sprint.IsPressed();
-        public static bool SilentWalkHeld => IsActive && _instance._silentWalk.IsPressed();
+        public static Vector2 Move => IsActive ? _instance._moveValue : Vector2.zero;
+        public static bool SprintHeld => IsActive && _instance._sprintHeld;
+        public static bool SilentWalkHeld => IsActive && _instance._silentWalkHeld;
 
         // Пауза, меню, діалоги: поки true, інпут геймплею нульовий
         public static bool IsInputLocked
@@ -73,17 +78,6 @@ namespace Assets.Scripts.Player.Controls
         }
 
 
-        public static bool ConsumeThrow()
-        {
-            if (!IsActive)
-                return false;
-
-            bool value = _instance._throwPending;
-            _instance._throwPending = false;
-            return value;
-        }
-
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
@@ -105,13 +99,35 @@ namespace Assets.Scripts.Player.Controls
             if (_persistAcrossScenes)
                 DontDestroyOnLoad(transform.root.gameObject);
 
+            // Саме з _playerInput.actions, а не з ассета проєкту: PlayerInput може працювати
+            // з клоном, і тоді екшени оригіналу — не ті об'єкти, що приходять у колбеку
             InputActionAsset actions = _playerInput.actions;
             _move = actions.FindAction("Move", throwIfNotFound: true);
             _jump = actions.FindAction("Jump", throwIfNotFound: true);
             _sprint = actions.FindAction("Sprint", throwIfNotFound: true);
             _silentWalk = actions.FindAction("SilentWalk", throwIfNotFound: true);
             _interact = actions.FindAction("Interact", throwIfNotFound: true);
-            _throw = actions.FindAction("Throw", throwIfNotFound: true);
+        }
+
+
+        // Destroy у Awake відкладений до кінця кадру, тож OnEnable у дубліката все одно викликається:
+        // звідси перевірка на _instance, щоб дублікат не підписався і не відписав чужий обробник
+        private void OnEnable()
+        {
+            if (_instance != this)
+                return;
+
+            _playerInput.onActionTriggered += HandleAction;
+        }
+
+
+        private void OnDisable()
+        {
+            if (_instance != this)
+                return;
+
+            _playerInput.onActionTriggered -= HandleAction;
+            ClearState();
         }
 
 
@@ -122,19 +138,55 @@ namespace Assets.Scripts.Player.Controls
         }
 
 
-        private void Update()
+        /// <summary>
+        /// Одна подія на всі екшени мапи, тому розкидаємо вручну. Порівнюємо посилання, а не назви:
+        /// дешевше за рядки і не ламається від перейменування екшена в ассеті.
+        /// </summary>
+        private void HandleAction(InputAction.CallbackContext context)
         {
-            if (_isInputLocked)
+            InputAction action = context.action;
+
+            // Утримання оновлюємо навіть під час блокування: інакше кнопка, відпущена в меню,
+            // лишилась би "затиснутою" після повернення в гру. Блокування діє на геттерах
+            if (action == _move)
+            {
+                if (context.performed)
+                    _moveValue = context.ReadValue<Vector2>();
+                else if (context.canceled)
+                    _moveValue = Vector2.zero;
+
+                return;
+            }
+
+            if (action == _sprint)
+            {
+                UpdateHeld(context, ref _sprintHeld);
+                return;
+            }
+
+            if (action == _silentWalk)
+            {
+                UpdateHeld(context, ref _silentWalkHeld);
+                return;
+            }
+
+            // Далі тільки разові натискання: фаза started нас не цікавить
+            if (!context.performed || _isInputLocked)
                 return;
 
-            if (_jump.WasPressedThisFrame())
+            if (action == _jump)
                 _jumpPending = true;
-
-            if (_interact.WasPressedThisFrame())
+            else if (action == _interact)
                 _interactPending = true;
+        }
 
-            if (_throw.WasPressedThisFrame())
-                _throwPending = true;
+
+        private static void UpdateHeld(in InputAction.CallbackContext context, ref bool held)
+        {
+            if (context.performed)
+                held = true;
+            else if (context.canceled)
+                held = false;
         }
 
 
@@ -142,7 +194,16 @@ namespace Assets.Scripts.Player.Controls
         {
             _jumpPending = false;
             _interactPending = false;
-            _throwPending = false;
+        }
+
+
+        private void ClearState()
+        {
+            ClearPending();
+
+            _moveValue = Vector2.zero;
+            _sprintHeld = false;
+            _silentWalkHeld = false;
         }
     }
 }

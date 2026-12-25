@@ -11,8 +11,7 @@ namespace Assets.Scripts.Network
         Jump,
         Sprint,
         SilentWalk,
-        Interact,
-        Throw
+        Interact
     }
 
 
@@ -38,8 +37,7 @@ namespace Assets.Scripts.Network
                 // під час тихої ходьби стрибок глушимо тут, на вході в симуляцію:
                 // правило діє одразу для всіх станів руху, і його не обійти з клієнта
                 JumpPressed = pressed.IsSet(PlayerButton.Jump) && !silentWalkHeld,
-                InteractPressed = pressed.IsSet(PlayerButton.Interact),
-                ThrowPressed = pressed.IsSet(PlayerButton.Throw)
+                InteractPressed = pressed.IsSet(PlayerButton.Interact)
             };
         }
     }
